@@ -1,0 +1,88 @@
+"""Tests for downloads-organizer."""
+
+from datetime import datetime
+import os
+from pathlib import Path
+
+from downloads_organizer.cli import main
+
+
+def _touch(path: Path, content: str, ts: float | None = None) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content, encoding="utf-8")
+    if ts is not None:
+        os.utime(path, (ts, ts))
+    return path
+
+
+def test_organize_by_type_and_date_and_undo(tmp_path: Path):
+    ts = datetime(2026, 5, 10, 12, 0).timestamp()
+    _touch(tmp_path / "pic.jpg", "img", ts)
+    _touch(tmp_path / "doc.pdf", "pdf", ts)
+    _touch(tmp_path / "unknown.xyz", "bin", ts)
+
+    assert main([str(tmp_path)]) == 0
+    assert (tmp_path / "Images" / "2026-05" / "pic.jpg").is_file()
+    assert (tmp_path / "Documents" / "2026-05" / "doc.pdf").is_file()
+    assert (tmp_path / "Other" / "2026-05" / "unknown.xyz").is_file()
+    assert not (tmp_path / "pic.jpg").exists()
+
+    # Undo restores files and cleans up empty subfolders
+    assert main([str(tmp_path), "--undo"]) == 0
+    assert (tmp_path / "pic.jpg").is_file()
+    assert (tmp_path / "doc.pdf").is_file()
+    assert (tmp_path / "unknown.xyz").is_file()
+    assert not (tmp_path / "Images").exists()
+
+
+def test_dry_run_makes_zero_changes(tmp_path: Path, capsys):
+    _touch(tmp_path / "song.mp3", "audio")
+    code = main([str(tmp_path), "--dry-run"])
+    assert code == 0
+    assert "[DRY-RUN]" in capsys.readouterr().out
+    assert (tmp_path / "song.mp3").is_file()
+    assert not (tmp_path / "Audio").exists()
+    assert not (tmp_path / ".organizer-undo.json").exists()
+
+
+def test_custom_yaml_rules_and_no_date(tmp_path: Path):
+    rules = tmp_path / "rules.yaml"
+    rules.write_text("categories:\n  CustomNotes:\n    - .note\n", encoding="utf-8")
+    folder = tmp_path / "inbox"
+    _touch(folder / "todo.note", "buy milk")
+
+    assert main([str(folder), "--rules", str(rules), "--no-date"]) == 0
+    assert (folder / "CustomNotes" / "todo.note").is_file()
+
+
+def test_duplicate_collision_renames_safely(tmp_path: Path):
+    ts = datetime(2026, 6, 1, 10, 0).timestamp()
+    _touch(tmp_path / "Documents" / "2026-06" / "report.txt", "existing", ts)
+    _touch(tmp_path / "report.txt", "new content", ts)
+
+    assert main([str(tmp_path)]) == 0
+    assert (tmp_path / "Documents" / "2026-06" / "report.txt").read_text(encoding="utf-8") == "existing"
+    assert (tmp_path / "Documents" / "2026-06" / "report_1.txt").read_text(encoding="utf-8") == "new content"
+
+
+def test_skip_identical_leaves_duplicate_without_overwriting(tmp_path: Path, capsys):
+    ts = datetime(2026, 6, 1, 10, 0).timestamp()
+    _touch(tmp_path / "Documents" / "2026-06" / "same.txt", "identical", ts)
+    _touch(tmp_path / "same.txt", "identical", ts)
+
+    assert main([str(tmp_path), "--skip-identical"]) == 0
+    assert "[SKIP duplicate]" in capsys.readouterr().out
+    assert not (tmp_path / "Documents" / "2026-06" / "same_1.txt").exists()
+
+
+def test_errors_on_missing_dir_invalid_yaml_and_missing_undo(tmp_path: Path, capsys):
+    assert main([str(tmp_path / "missing")]) == 2
+
+    bad_yaml = tmp_path / "bad.yaml"
+    bad_yaml.write_text("wrong_key: []\n", encoding="utf-8")
+    folder = tmp_path / "box"
+    folder.mkdir()
+    assert main([str(folder), "--rules", str(bad_yaml)]) == 2
+    assert "Invalid rules YAML" in capsys.readouterr().err
+
+    assert main([str(folder), "--undo"]) == 1

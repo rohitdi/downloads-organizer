@@ -1,0 +1,15 @@
+categories:
+  Photos:
+    - .jpg
+    - .jpeg
+    - .png
+  Docs:
+    - .txt
+    - .md
+    - .pdf
+  Data:
+    - .csv
+    - .json
+  Scripts:
+    - .py
+    - .sh

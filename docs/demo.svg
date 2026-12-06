@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="300" viewBox="0 0 760 300" role="img" aria-label="downloads-organizer terminal preview">
+  <rect width="760" height="300" rx="12" fill="#0f172a"/>
+  <rect width="760" height="40" rx="12" fill="#1e293b"/>
+  <rect y="28" width="760" height="12" fill="#1e293b"/>
+  <circle cx="24" cy="20" r="6" fill="#ef4444"/>
+  <circle cx="44" cy="20" r="6" fill="#f59e0b"/>
+  <circle cx="64" cy="20" r="6" fill="#22c55e"/>
+  <text x="88" y="25" fill="#e2e8f0" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="600">downloads-organizer</text>
+  <text x="736" y="25" text-anchor="end" fill="#94a3b8" font-family="system-ui, -apple-system, sans-serif" font-size="12">Python</text>
+  <text x="24" y="84" fill="#38bdf8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13.5">$ downloads-organizer examples/messy-folder --dry-run --rules examples/rules.yaml</text>
+  <text x="24" y="110" fill="#4ade80" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13.5">[DRY-RUN] budget.csv -&gt; Data/2026-12/budget.csv</text>
+  <text x="24" y="136" fill="#4ade80" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13.5">[DRY-RUN] notes.txt  -&gt; Docs/2026-12/notes.txt</text>
+  <text x="24" y="162" fill="#4ade80" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13.5">[DRY-RUN] photo.jpg  -&gt; Photos/2026-12/photo.jpg</text>
+  <text x="24" y="188" fill="#4ade80" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13.5">[DRY-RUN] script.py  -&gt; Scripts/2026-12/script.py</text>
+  <text x="24" y="240" fill="#38bdf8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13.5">$ downloads-organizer ~/Downloads --undo</text>
+  <text x="24" y="266" fill="#facc15" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13.5">Restored: 4 file(s) from .organizer-undo.json</text>
+</svg>

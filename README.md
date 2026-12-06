@@ -10,7 +10,7 @@ Automatically sort a messy folder into clean category and `YYYY-MM` subfolders w
 - Custom category rules via `--rules rules.yaml`.
 - Never overwrites existing files: renames collisions (`file_1.ext`) or skips identical files (`--skip-identical` via SHA-256).
 
-![demo](docs/demo.gif) <!-- TODO: add screenshot/GIF -->
+![downloads-organizer demo](docs/demo.svg)
 
 ## Install
 

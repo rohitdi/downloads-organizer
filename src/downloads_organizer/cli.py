@@ -14,6 +14,8 @@ def build_parser() -> argparse.ArgumentParser:
         description="Sort a messy folder by file type and modified month, with dry-run and undo.",
     )
     parser.add_argument("target_dir", help="Directory to organize (or undo).")
+    parser.add_argument("--min-age-days", type=int, default=0, metavar="N",
+                        help="Only move files last modified at least N days ago (default: 0, disabled).")
     parser.add_argument("--dry-run", action="store_true", help="Preview changes without moving files.")
     parser.add_argument("--undo", action="store_true", help="Undo the last organize run using the undo log.")
     parser.add_argument("--rules", help="Path to custom YAML rules file.")
@@ -26,6 +28,8 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    if args.min_age_days < 0:
+        parser.error("--min-age-days must be non-negative")
     target_dir = Path(args.target_dir)
 
     if not target_dir.is_dir():
@@ -58,6 +62,7 @@ def main(argv: list[str] | None = None) -> int:
         by_date=not args.no_date,
         skip_identical=args.skip_identical,
         log_name=log_path.name,
+        min_age_days=args.min_age_days,
     )
 
     if not actions:

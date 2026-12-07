@@ -5,6 +5,7 @@ from datetime import datetime
 import hashlib
 import json
 from pathlib import Path
+from time import time
 import shutil
 
 from .rules import categorize_file
@@ -44,10 +45,15 @@ def plan_moves(
     by_date: bool = True,
     skip_identical: bool = False,
     log_name: str = DEFAULT_LOG_NAME,
+    min_age_days: int = 0,
 ) -> list[PlannedAction]:
     """Plan moves for top-level files inside target_dir."""
     if not target_dir.is_dir():
         raise FileNotFoundError(f"Target directory not found: {target_dir}")
+
+    if min_age_days < 0:
+        raise ValueError("min_age_days must be non-negative")
+    cutoff = time() - min_age_days * 86400 if min_age_days else None
 
     actions: list[PlannedAction] = []
     reserved: set[Path] = set()
@@ -57,6 +63,9 @@ def plan_moves(
         if not entry.is_file():
             continue
         if entry.name == log_name or entry.name.startswith("."):
+            continue
+
+        if cutoff is not None and entry.stat().st_mtime > cutoff:
             continue
 
         category = categorize_file(entry, rules)

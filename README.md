@@ -46,6 +46,8 @@ downloads-organizer ~/Downloads
 downloads-organizer ~/Downloads --undo
 ```
 
+To leave recently modified files in place, use `downloads-organizer ~/Downloads --min-age-days 1`. Age means elapsed 24-hour days at planning time; the exact boundary is included. Zero (the default) disables the filter. The same selection applies to dry runs, while undo restores the recorded moves as before.
+
 ## Running tests
 
 ```bash

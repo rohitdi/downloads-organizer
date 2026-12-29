@@ -4,6 +4,8 @@ from datetime import datetime
 import os
 from pathlib import Path
 
+import pytest
+
 from downloads_organizer.cli import main
 
 
@@ -13,6 +15,31 @@ def _touch(path: Path, content: str, ts: float | None = None) -> Path:
     if ts is not None:
         os.utime(path, (ts, ts))
     return path
+
+
+def test_watch_picks_up_new_files_and_preserves_undo_on_idle(tmp_path, monkeypatch):
+    waits = []
+
+    def pause(seconds):
+        waits.append(seconds)
+        if len(waits) == 1:
+            _touch(tmp_path / "late.pdf", "pdf")
+        if len(waits) == 3:
+            raise KeyboardInterrupt
+
+    monkeypatch.setattr("downloads_organizer.cli.time.sleep", pause)
+    assert main([str(tmp_path), "--watch", "5", "--no-date"]) == 0
+    assert waits == [5, 5, 5]
+    assert (tmp_path / "Documents" / "late.pdf").is_file()
+    assert main([str(tmp_path), "--undo"]) == 0
+    assert (tmp_path / "late.pdf").read_text() == "pdf"
+
+
+@pytest.mark.parametrize("args", [["0"], ["-1"], ["5", "--undo"]])
+def test_watch_rejects_invalid_options(tmp_path, args):
+    with pytest.raises(SystemExit) as error:
+        main([str(tmp_path), "--watch", *args])
+    assert error.value.code == 2
 
 
 def test_organize_by_type_and_date_and_undo(tmp_path: Path):

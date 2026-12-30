@@ -7,7 +7,7 @@ Automatically sort a messy folder into clean category and `YYYY-MM` subfolders w
 - Organizes files by extension (`Images`, `Documents`, `Spreadsheets`, `Audio`, `Videos`, `Archives`, `Code`, `Installers`, `Other`) and `YYYY-MM` modified date.
 - `--dry-run` previews every move without changing disk state.
 - `--undo` restores the last run's files and cleans up empty created folders.
-- Custom category rules via `--rules rules.yaml`.
+- Custom extension and filename rules via `--rules rules.yaml`.
 - Never overwrites existing files: renames collisions (`file_1.ext`) or skips identical files (`--skip-identical` via SHA-256).
 
 ![downloads-organizer demo](docs/demo.svg)
@@ -39,6 +39,30 @@ Sample output:
 [DRY-RUN] script.py -> Scripts/2026-12/script.py
 ```
 
+### Matching filenames
+
+Use `glob` for a wildcard or `regex` for a Python regular expression. Either can
+share a list with extensions. Single quotes keep backslashes intact in YAML.
+
+```yaml
+categories:
+  Docs: [.pdf]
+  Invoices:
+    - glob: 'Invoice_*.pdf'
+  Receipts:
+    - regex: '(?i)Receipt_\d{4}-\d{2}\.pdf'
+```
+
+Filename rules match the entire name, including its extension, without the
+parent directory. They are case-sensitive by default. The first matching
+filename rule in YAML order wins, even if an earlier category matches the
+extension. For example, `Invoice_A.pdf` goes to `Invoices`, `receipt_2026-05.PDF`
+goes to `Receipts` (the `(?i)` ignores case), and `report.PDF` goes to `Docs`.
+If no filename matches, extension matching stays case-insensitive and unmatched
+files go to `Other`. Invalid patterns stop the run before any files move.
+
+### Watching and undoing
+
 Watch a folder in the foreground with `downloads-organizer ~/Downloads --watch 30`.
 It scans immediately and waits 30 seconds between scans. Use `--dry-run` to
 preview, and Ctrl+C to stop. The interval must be a positive integer. Run
@@ -64,7 +88,6 @@ Contributions are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for setup and 
 ### Good first issues
 
 1. Add `--min-age-days <N>` so files modified today aren't moved while still being edited.
-2. Add filename regex rules in `rules.yaml` (e.g. `Invoice_*.pdf -> Invoices`).
 
 ## Roadmap
 

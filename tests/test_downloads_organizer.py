@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from downloads_organizer.cli import main
+from downloads_organizer.rules import categorize_file, load_rules
 
 
 def _touch(path: Path, content: str, ts: float | None = None) -> Path:
@@ -80,6 +81,61 @@ def test_custom_yaml_rules_and_no_date(tmp_path: Path):
 
     assert main([str(folder), "--rules", str(rules), "--no-date"]) == 0
     assert (folder / "CustomNotes" / "todo.note").is_file()
+
+
+def test_filename_rules_take_priority_and_undo_restores_the_files(tmp_path, capsys):
+    rules = tmp_path / "rules.yaml"
+    rules.write_text(
+        r"""categories:
+  Docs: [pdf]
+  Paid:
+    - regex: '(?i)Invoice_\d+_paid\.pdf'
+  Invoices:
+    - glob: 'Invoice_*.pdf'
+""",
+        encoding="utf-8",
+    )
+    folder = tmp_path / "Invoice_inbox.pdf"
+    expected = {
+        "Invoice_42_paid.pdf": "Paid",
+        "invoice_84_PAID.PDF": "Paid",
+        "Invoice_client.pdf": "Invoices",
+        "Old_Invoice_42_paid.pdf": "Docs",
+        "notes.PDF": "Docs",
+        "Invoice_42_paid.pdf.bak": "Other",
+    }
+    for name in expected:
+        _touch(folder / name, name)
+
+    args = [str(folder), "--rules", str(rules), "--no-date"]
+    assert main([*args, "--dry-run"]) == 0
+    assert "Invoices" in capsys.readouterr().out
+    assert {path.name for path in folder.iterdir()} == set(expected)
+    assert main(args) == 0
+    for name, category in expected.items():
+        assert (folder / category / name).read_text() == name
+    assert main([str(folder), "--undo"]) == 0
+    assert {path.name for path in folder.iterdir()} == set(expected)
+
+
+@pytest.mark.parametrize(
+    "rule",
+    ["regex: '['", "regex: 'x{10000000000}'", "regex: 3", "glob: ''", "other: abc", "regex: a, glob: b"],
+)
+def test_invalid_filename_rule_stops_before_moving_files(tmp_path, capsys, rule):
+    rules = _touch(tmp_path / "rules.yaml", f"categories:\n  Docs: [pdf]\n  Match:\n    - {{{rule}}}\n")
+    source = _touch(tmp_path / "inbox" / "a.pdf", "content")
+    assert main([str(source.parent), "--rules", str(rules)]) == 2
+    assert "Match" in capsys.readouterr().err
+    assert list(source.parent.iterdir()) == [source]
+
+
+def test_filename_rules_can_share_a_category_with_extensions(tmp_path):
+    path = _touch(tmp_path / "rules.yaml", "categories:\n  Builds: [zip, {regex: 'BUILD-[0-9]+'}]\n")
+    rules = load_rules(path)
+    assert categorize_file(Path("BUILD-22"), rules) == "Builds"
+    assert categorize_file(Path("other.ZIP"), rules) == "Builds"
+    assert categorize_file(Path("BUILD-22/notes"), rules) == "Other"
 
 
 def test_duplicate_collision_renames_safely(tmp_path: Path):

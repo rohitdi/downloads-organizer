@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 import shutil
 
-from .rules import categorize_file
+from .rules import Rules, categorize_file
 
 DEFAULT_LOG_NAME = ".organizer-undo.json"
 
@@ -40,7 +40,7 @@ def _unique_path(candidate: Path, reserved: set[Path]) -> Path:
 
 def plan_moves(
     target_dir: Path,
-    rules: dict[str, list[str]],
+    rules: Rules,
     by_date: bool = True,
     skip_identical: bool = False,
     log_name: str = DEFAULT_LOG_NAME,

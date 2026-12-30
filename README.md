@@ -39,6 +39,11 @@ Sample output:
 [DRY-RUN] script.py -> Scripts/2026-12/script.py
 ```
 
+Watch a folder in the foreground with `downloads-organizer ~/Downloads --watch 30`.
+It scans immediately and waits 30 seconds between scans. Use `--dry-run` to
+preview, and Ctrl+C to stop. The interval must be a positive integer. Run
+`--undo` separately; it restores only the last logged batch.
+
 Organize for real and undo if needed:
 
 ```bash
@@ -60,7 +65,6 @@ Contributions are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for setup and 
 
 1. Add `--min-age-days <N>` so files modified today aren't moved while still being edited.
 2. Add filename regex rules in `rules.yaml` (e.g. `Invoice_*.pdf -> Invoices`).
-3. Add a `--watch` daemon mode that polls every N seconds.
 
 ## Roadmap
 
